@@ -127,8 +127,15 @@ activation. File formats are in [docs/nixos.md](docs/nixos.md#secrets).
 
 ```sh
 just fmt                     # nixfmt + deadnix + shellcheck through treefmt
-nix flake check --no-build   # evaluate every Linux host, same as CI
+nix flake check --no-build   # evaluate every Linux host and the service-wiring check
+scripts/ci-local.sh          # what CI runs: the flake check, then the treefmt build
 ```
+
+Every pull request and every push to `main` runs `scripts/ci-local.sh`. The
+treefmt build fails when any file is not formatted, so run `just fmt` first.
+`nix flake check --no-build` alone only evaluates the formatting check. The
+ARM64 `miniflux-grafana-vm` check is not part of CI; see
+[Recovery check](#recovery-check-on-arm64).
 
 The `machines/darwin` sub-flake has no committed lock file and isn't part of
 CI. Build it on macOS (`cd machines/darwin && nix flake lock && nix build
@@ -186,7 +193,7 @@ results/                           # retained recovery-check evidence
 
 New service modules and fixes are welcome. Follow
 [Adding a service](docs/nixos.md#adding-a-service), keep secret values out of
-the tree, run `just fmt` and `nix flake check --no-build`, then open a pull
+the tree, run `just fmt` and `scripts/ci-local.sh`, then open a pull
 request. Report security issues privately as described in
 [SECURITY.md](SECURITY.md).
 

@@ -136,7 +136,7 @@ Encrypt certificates instead, see [TLS](#tls) below.
 ## Add another box
 
 Once the first box is running, each additional machine is the same pattern with
-a different tier selection - that is how load is spread across the fleet:
+a different profile selection - that is how load is spread across the fleet:
 
 1. `cp -r machines/nixos/<existing> machines/nixos/<newhost>`.
 2. Replace its `hardware-configuration.nix` (`nixos-generate-config` on the new

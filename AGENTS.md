@@ -15,15 +15,16 @@ front of mind.
 - Services live in `modules/homelab/services/<name>/default.nix`, exposed under the
   `homelab.services.<name>` option namespace, and imported from
   `modules/homelab/services/default.nix`.
-- Each service declares an importance tier with `homelabLib.mkImportance "<tier>"`
-  (`high`/`medium`/`low`). Hosts enable services in bulk via
-  `homelab.services.enabledTiers`; explicit `<name>.enable` overrides the tier.
+- Services are grouped into named profiles (`homelab.services.profiles`, e.g.
+  `core`, `media`, `arr`). Hosts enable services in bulk via
+  `homelab.services.enabledProfiles`; explicit `<name>.enable` overrides the profile.
 - Shared homelab settings and the reverse proxy live in `modules/homelab/default.nix`
   and `modules/homelab/services/default.nix`.
 
 ## Build, Test, and Development Commands
 - `nix develop` (or direnv) enters the dev shell with `just` and `nixos-rebuild`.
-- `just check` / `nix flake check` evaluates every host and the formatter config.
+- `just check` / `nix flake check` evaluates every host, the formatter config and
+  the `service-wiring` check.
 - `just build <host>` builds a host closure locally without deploying.
 - `just dry-run <host>` dry-activates on the target; `just deploy <host>` switches.
 - `just fmt` / `nix fmt` runs treefmt (nixfmt, deadnix, shellcheck).
@@ -31,8 +32,12 @@ front of mind.
 ## Coding Style & Naming Conventions
 - Two-space indentation; format with `nix fmt` before committing.
 - Each service module starts with `let service = "<name>"; cfg = config.homelab.services.${service}; in`.
-- Service modules take `homelabLib` as a module arg and declare
-  `importance = homelabLib.mkImportance "<tier>";` alongside `enable`.
+- A new service is added to one or more profiles in
+  `modules/homelab/services/default.nix`. If its systemd unit is not named
+  after the service, it sets `monitoredServices` so the login banner checks the
+  real unit.
+- Evaluation fails (module assertions) when two enabled services share a URL or
+  a local Caddy upstream, or the banner names a unit that does not exist.
 - Expose user-tunable settings via `lib.mkOption` with sensible defaults.
 - Every user-facing service should define `homepage.{name,description,icon,category}`
   so it appears on the Homepage dashboard.
@@ -41,7 +46,9 @@ front of mind.
 - Section banners use `# ===`/`# ---`; keep `options` above `config`.
 
 ## Testing Guidelines
-- Run `just check` before every review; it must evaluate cleanly for all hosts.
+- Run `just fmt` and `just check` before every review; the pull request check
+  (`scripts/ci-local.sh`) runs `nix flake check --no-build` and then builds the
+  treefmt check, so an unformatted file fails it.
 - For behavioural changes, run `just dry-run <host>` and note the result in the PR.
 - New services: confirm the Caddy vhost and (if applicable) the Homepage entry appear.
 

@@ -19,12 +19,17 @@ Modelled on [notthebee/nix-config](https://git.notthebe.ee/notthebee/nix-config)
 ### The homelab namespace
 - `homelab.enable`, `homelab.baseDomain`, `homelab.timeZone`, `homelab.user/group`, `homelab.mounts.*`
 - `homelab.services.enable`: master switch that turns on Caddy + podman.
-- `homelab.services.enabledTiers`: list of importance tiers (`high`/`medium`/`low`)
-  to enable on a host. Every service whose `importance` is in the list turns on
-  automatically (via `mkDefault`), so an explicit `<name>.enable` still wins.
+- `homelab.services.profiles`: named service bundles (`core`, `ai`, `media`,
+  `arr`, `downloads`, `productivity`, `git`, `comms`, `analytics`, `smarthome`,
+  `net`). Extend or override the attrset to add your own.
+- `homelab.services.enabledProfiles`: profiles to enable on a host. Every service
+  in those profiles turns on automatically (via `mkDefault`), so an explicit
+  `<name>.enable` still wins.
 - `homelab.services.<name>.enable`: per-service override.
-- `homelab.services.<name>.importance`: the service's tier, declared with
-  `homelabLib.mkImportance "<tier>"` (injected via `_module.args`).
+- `homelab.services.<name>.monitoredServices` (optional): the systemd units the
+  login banner checks, when the unit is not named after the service.
+- Module assertions fail evaluation if two enabled services share a URL or a
+  local Caddy upstream, or the banner names a unit that is not defined.
 - `homelab.reverseProxy.acme.*`: opt-in Let's Encrypt via Cloudflare DNS. Off by
   default -> Caddy uses `tls internal` (LAN-friendly).
 - `homelab.mkCaddyTls`: read-only helper string that services inject into their
@@ -36,7 +41,6 @@ let service = "<name>"; cfg = config.homelab.services.${service}; homelab = conf
 {
   options.homelab.services.${service} = {
     enable = lib.mkEnableOption "Enable ${service}";
-    importance = homelabLib.mkImportance "medium";   # high | medium | low
     url = lib.mkOption { type = lib.types.str; default = "<name>.${homelab.baseDomain}"; };
     homepage.{name,description,icon,category} = ...;   # dashboard metadata
   };
@@ -54,7 +58,7 @@ let service = "<name>"; cfg = config.homelab.services.${service}; homelab = conf
 
 ```bash
 nix develop            # dev shell (just, nixos-rebuild)
-just check             # nix flake check - evaluate all hosts
+just check             # nix flake check - evaluate all hosts + service-wiring
 just fmt               # treefmt: nixfmt + deadnix + shellcheck
 just build <host>      # build a host closure locally
 just dry-run <host>    # dry-activate on the target host
@@ -71,8 +75,15 @@ It is picked up automatically - no flake edit.
 
 ### A new service
 1. Create `modules/homelab/services/<name>/default.nix` using the pattern above.
-2. Add it to the `imports` list in `modules/homelab/services/default.nix`.
-3. Enable it from a host's `homelab.nix`.
+2. Add it to the `imports` list in `modules/homelab/services/default.nix` and
+   to a profile in `homelab.services.profiles`.
+3. Enable that profile (or the service) from a host's `homelab.nix`.
+
+## Checks
+- Pull requests run `scripts/ci-local.sh`: `nix flake check --no-build`
+  (evaluates both hosts and the `service-wiring` check), then builds the
+  treefmt check, which fails on any unformatted file. Run `just fmt` first.
+- `miniflux-grafana-vm` (aarch64-linux only) is the VM restore test; build it by hand.
 
 ## Notes
 - Prefer real upstream NixOS `services.*` modules; wrap them in the `homelab.services.<name>` namespace.
