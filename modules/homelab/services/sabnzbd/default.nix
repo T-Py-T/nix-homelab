@@ -12,7 +12,6 @@ let
   service = "sabnzbd";
   cfg = config.homelab.services.${service};
   homelab = config.homelab;
-  port = 8080;
 in
 {
   options.homelab.services.${service} = {
@@ -46,11 +45,16 @@ in
       enable = true;
       user = homelab.user;
       group = homelab.group;
+      # Generate sabnzbd.ini from `settings` instead of the deprecated
+      # `configFile`. Writes stay allowed so servers and other settings made in
+      # the web UI keep being merged from the existing ini on every start.
+      configFile = null;
+      allowConfigWrite = true;
     };
 
     services.caddy.virtualHosts."${cfg.url}".extraConfig = ''
       ${homelab.mkCaddyTls}
-      reverse_proxy http://127.0.0.1:${toString port}
+      reverse_proxy http://127.0.0.1:${toString config.services.${service}.settings.misc.port}
     '';
   };
 }

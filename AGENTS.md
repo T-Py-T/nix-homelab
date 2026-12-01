@@ -26,7 +26,7 @@ front of mind.
 - `just check` / `nix flake check` evaluates every host and the formatter config.
 - `just build <host>` builds a host closure locally without deploying.
 - `just dry-run <host>` dry-activates on the target; `just deploy <host>` switches.
-- `just fmt` / `nix fmt` runs treefmt (nixfmt-rfc-style, deadnix, shellcheck).
+- `just fmt` / `nix fmt` runs treefmt (nixfmt, deadnix, shellcheck).
 
 ## Coding Style & Naming Conventions
 - Two-space indentation; format with `nix fmt` before committing.

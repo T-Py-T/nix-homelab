@@ -251,28 +251,38 @@ Homepage bundles.
 
 ## Secrets
 
-Miniflux and Grafana deliberately have no credential defaults. When either
-service is enabled, evaluation requires an explicit runtime file path:
+Miniflux, Grafana and the Forgejo runner deliberately have no credential
+defaults. When one of them is enabled, evaluation requires an explicit runtime
+file path:
 
 ```nix
 homelab.services = {
   miniflux.adminCredentialsFile = "/run/secrets/miniflux-admin.env";
   grafana.secretKeyFile = "/run/secrets/grafana-secret-key";
+  forgejo-runner.uuid = "<runner UUID>";
+  forgejo-runner.tokenFile = "/run/secrets/forgejo-runner-token";
 };
 ```
 
 The Miniflux file is a systemd `EnvironmentFile` containing
 `ADMIN_USERNAME` and `ADMIN_PASSWORD`; the Grafana file contains its
-`security.secret_key`. These literal paths are configuration contracts only.
+`security.secret_key`. The Forgejo runner connects with a UUID and token pair
+created in Forgejo (Site administration > Actions > Runners); the token file
+holds only the token. A runner registered before this change keeps both values
+in `/var/lib/gitea-runner/default/.runner`. These literal paths are configuration contracts only.
 The flake neither creates the files nor contains their values, so provision
 them on each host before activation with a secret manager such as
 [agenix](https://github.com/ryantm/agenix), sops-nix, or another out-of-band
 mechanism.
 
-The tracked `alison` configuration declares both paths, while `grace` declares
+The tracked `alison` configuration declares all three paths, while `grace` declares
 the Grafana path used by its `core` profile. Missing option values fail NixOS
 evaluation with a service-specific assertion; missing files still fail the
 service at runtime and remain the operator's provisioning responsibility.
+
+Nextcloud takes no admin password: NixOS no longer creates its admin account.
+After the first activation, run `nextcloud-occ user:add <username>` and
+`nextcloud-occ group:adduser admin <username>` on the host.
 
 ### Miniflux and Grafana VM check
 

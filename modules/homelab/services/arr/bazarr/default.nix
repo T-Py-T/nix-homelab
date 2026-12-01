@@ -49,7 +49,7 @@ in
 
     services.caddy.virtualHosts."${cfg.url}".extraConfig = ''
       ${homelab.mkCaddyTls}
-      reverse_proxy http://127.0.0.1:${toString config.services.${service}.listenPort}
+      reverse_proxy http://127.0.0.1:${toString config.services.${service}.settings.general.port}
     '';
   };
 }

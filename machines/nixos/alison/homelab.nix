@@ -60,6 +60,12 @@
       # activating this host; no credential values are stored in the flake.
       miniflux.adminCredentialsFile = "/run/secrets/miniflux-admin.env";
       grafana.secretKeyFile = "/run/secrets/grafana-secret-key";
+
+      # The Forgejo runner connects with a UUID and token pair created in
+      # Forgejo. Replace this placeholder with the runner's UUID; the token
+      # file is a path contract like the two above.
+      forgejo-runner.uuid = "00000000-0000-0000-0000-000000000000";
+      forgejo-runner.tokenFile = "/run/secrets/forgejo-runner-token";
     };
   };
 }

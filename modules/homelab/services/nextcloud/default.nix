@@ -11,16 +11,28 @@
 # (here on 127.0.0.1:8009) which Caddy reverse-proxies to; TLS is terminated
 # at Caddy, so `https`/`overwriteprotocol` are set accordingly.
 #
-# NOTE: `admin.passwordFile` defaults to a build-time placeholder so the host
-# evaluates - replace it before use.
+# NixOS no longer creates an admin account at install time. After the first
+# activation, create one with:
+#   nextcloud-occ user:add <username>
+#   nextcloud-occ group:adduser admin <username>
 # ============================================================================
 let
   service = "nextcloud";
   cfg = config.homelab.services.${service};
   hl = config.homelab;
   port = 8009;
+  adminRemoved = ''
+    NixOS no longer creates the Nextcloud admin account. After the first
+    activation, run nextcloud-occ user:add <username> and
+    nextcloud-occ group:adduser admin <username>.
+  '';
 in
 {
+  imports = [
+    (lib.mkRemovedOptionModule [ "homelab" "services" service "admin" "username" ] adminRemoved)
+    (lib.mkRemovedOptionModule [ "homelab" "services" service "admin" "passwordFile" ] adminRemoved)
+  ];
+
   options.homelab.services.${service} = {
     enable = lib.mkEnableOption "Enable ${service}";
 
@@ -36,17 +48,6 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ "phpfpm-nextcloud" ];
     };
-    admin.username = lib.mkOption {
-      type = lib.types.str;
-      default = "admin";
-    };
-    admin.passwordFile = lib.mkOption {
-      type = lib.types.str;
-      default = toString (pkgs.writeText "nextcloud-admin-password" "changeme");
-      defaultText = lib.literalMD "a build-time placeholder - override with a secret!";
-      description = "File with the initial Nextcloud admin password.";
-    };
-
     homepage.name = lib.mkOption {
       type = lib.types.str;
       default = "Nextcloud";
@@ -107,8 +108,6 @@ in
       };
       config = {
         dbtype = "pgsql";
-        adminuser = cfg.admin.username;
-        adminpassFile = cfg.admin.passwordFile;
       };
     };
 

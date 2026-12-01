@@ -11,8 +11,15 @@
 # to speed up Nix-based CI. Both are optional building blocks for a self-hosted
 # CI setup.
 #
-# NOTE: `tokenFile`/`atticTokenFile` default to build-time placeholders so the
-# host evaluates - replace them with real secrets before use.
+# NixOS runs the runner through `services.forgejo-runner`, which connects with
+# a UUID and token pair instead of registering itself. Create the pair in
+# Forgejo (Site administration > Actions > Runners, or
+# `forgejo forgejo-cli actions register`), set `uuid`, and put only the token
+# in `tokenFile`. A runner registered by the old `services.gitea-actions-runner`
+# keeps both values in /var/lib/gitea-runner/default/.runner.
+#
+# NOTE: `atticTokenFile` defaults to a build-time placeholder so the host
+# evaluates - replace it with a real secret before use.
 # ============================================================================
 let
   service = "forgejo-runner";
@@ -20,14 +27,16 @@ let
   hl = config.homelab;
 in
 {
+  imports = [
+    (lib.mkRemovedOptionModule [ "homelab" "services" service "runnerName" ] ''
+      Forgejo runners no longer report a name; Forgejo shows the name given
+      when the runner's UUID and token pair was created.
+    '')
+  ];
+
   options.homelab.services.${service} = {
     enable = lib.mkEnableOption "Enable ${service}";
 
-    runnerName = lib.mkOption {
-      type = lib.types.str;
-      default = config.networking.hostName;
-      example = "runner-1";
-    };
     forgejoUrl = lib.mkOption {
       type = lib.types.str;
       default = "git.${hl.baseDomain}";
@@ -35,15 +44,23 @@ in
     };
     monitoredServices = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ "gitea-runner-default" ];
+      default = [ "forgejo-runner-default" ];
+    };
+    uuid = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "c9e50be9-a7c3-4aee-ba35-624c4ff8c519";
+      description = "UUID of the runner, from its UUID and token pair in Forgejo.";
     };
     tokenFile = lib.mkOption {
-      type = lib.types.path;
-      default = pkgs.writeText "forgejo-runner-token" ''
-        TOKEN=changeme
+      type = lib.types.nullOr lib.types.externalPath;
+      default = null;
+      example = "/run/secrets/forgejo-runner-token";
+      description = ''
+        Runtime file holding only the runner token from its UUID and token
+        pair. The file must be provisioned separately and must not be stored
+        in the Nix store.
       '';
-      defaultText = lib.literalMD "a build-time placeholder - override with a secret!";
-      description = "EnvironmentFile with the runner registration TOKEN.";
     };
     atticTokenFile = lib.mkOption {
       type = lib.types.path;
@@ -60,6 +77,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.uuid != null && cfg.tokenFile != null;
+        message = "homelab.services.forgejo-runner.uuid and tokenFile must be set when the Forgejo runner is enabled";
+      }
+    ];
+
     virtualisation.podman.enable = true;
 
     services.atticd = {
@@ -81,31 +105,34 @@ in
       }
     '';
 
-    services.gitea-actions-runner = {
-      package = pkgs.forgejo-runner;
-      instances.default = {
-        enable = true;
-        url = "https://${cfg.forgejoUrl}";
-        name = cfg.runnerName;
-        tokenFile = cfg.tokenFile;
-        hostPackages = with pkgs; [
-          nodejs
-          buildah
-          fuse-overlayfs
-          bash
-          coreutils
-          curl
-          gawk
-          gitMinimal
-          gnused
-          wget
-        ];
-        settings.runner.capacity = 2;
-        labels = [
-          "debian-latest:docker://node:current-trixie"
-          "buildah:docker://quay.io/containers/buildah:latest"
-        ];
+    services.forgejo-runner.instances.default = {
+      enable = true;
+      settings = {
+        server.connections.default = {
+          url = "https://${cfg.forgejoUrl}";
+          inherit (cfg) uuid;
+        };
+        runner = {
+          capacity = 2;
+          labels = [
+            "debian-latest:docker://node:current-trixie"
+            "buildah:docker://quay.io/containers/buildah:latest"
+          ];
+        };
       };
+      secrets.server.connections.default.token_url = cfg.tokenFile;
+      hostPackages = with pkgs; [
+        nodejs
+        buildah
+        fuse-overlayfs
+        bash
+        coreutils
+        curl
+        gawk
+        gitMinimal
+        gnused
+        wget
+      ];
     };
   };
 }

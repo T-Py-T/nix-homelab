@@ -110,12 +110,14 @@ at your machine, TLS), follow [docs/nixos.md](docs/nixos.md#set-up-the-first-box
 
 ## Secrets
 
-Tracked configuration holds paths to secrets, never the values. Miniflux and
-Grafana, for example, expect these files on the target host:
+Tracked configuration holds paths to secrets, never the values. Miniflux,
+Grafana and the Forgejo runner, for example, expect these files on the target
+host:
 
 ```text
 /run/secrets/miniflux-admin.env
 /run/secrets/grafana-secret-key
+/run/secrets/forgejo-runner-token
 ```
 
 Provision them through a secret manager or another out-of-band process before
