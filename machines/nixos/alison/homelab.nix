@@ -56,8 +56,10 @@
         }
       ];
 
-      # These paths are contracts only. Provision both files separately before
-      # activating this host; no credential values are stored in the flake.
+      # These paths are contracts only; no credential values are stored in the
+      # flake. With these profiles this host needs ten secret files, most at
+      # default paths: provision each one listed in docs/nixos.md#secrets
+      # before activating it.
       miniflux.adminCredentialsFile = "/run/secrets/miniflux-admin.env";
       grafana.secretKeyFile = "/run/secrets/grafana-secret-key";
 

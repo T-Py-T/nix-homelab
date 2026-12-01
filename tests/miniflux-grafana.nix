@@ -13,9 +13,9 @@ pkgs.testers.runNixOSTest {
     {
       imports = [ ../modules/homelab ];
 
-      # Secret settings must name runtime files outside the Nix store, so the
-      # synthetic test-only values are placed on the VM's filesystem under /etc
-      # the way a secret manager would place real ones under /run/secrets.
+      # The store-path assertion checks only the configured path, so these
+      # /etc links pass it even though their test-only values stay in the Nix
+      # store. Never use environment.etc for a real secret.
       environment.etc = {
         "homelab-test-secrets/miniflux-admin.env".text = ''
           ADMIN_USERNAME=vm-test-admin
