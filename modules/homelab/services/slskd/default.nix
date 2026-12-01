@@ -50,8 +50,10 @@ in
       type = lib.types.path;
       default = "/run/secrets/slskd.env";
       description = ''
-        Runtime EnvironmentFile with SLSKD_USERNAME, SLSKD_PASSWORD and
-        SLSKD_JWT. Provision it outside the Nix store before activation.
+        Runtime EnvironmentFile with the Soulseek login SLSKD_SLSK_USERNAME and
+        SLSKD_SLSK_PASSWORD (required), the web UI login SLSKD_USERNAME and
+        SLSKD_PASSWORD, and optionally SLSKD_JWT_KEY. Provision it outside the
+        Nix store before activation.
       '';
     };
 

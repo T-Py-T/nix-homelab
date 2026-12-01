@@ -289,15 +289,20 @@ manager such as [agenix](https://github.com/ryantm/agenix), sops-nix, or
 another out-of-band mechanism. A missing file does not fail evaluation; the
 service fails when it starts.
 
+systemd reads most of these files as root before the service starts, so they
+can be root-only. Synapse and Grafana read theirs as their own service user;
+those two files must be readable by `matrix-synapse` and `grafana`, or the
+service stops at start.
+
 These settings default to a path under `/run/secrets`; enabling the service is
 enough, as long as the file exists:
 
 | Setting | Default path | Contents |
 | --- | --- | --- |
-| `slskd.environmentFile` | `/run/secrets/slskd.env` | systemd `EnvironmentFile` with `SLSKD_USERNAME`, `SLSKD_PASSWORD` and `SLSKD_JWT` |
+| `slskd.environmentFile` | `/run/secrets/slskd.env` | systemd `EnvironmentFile` with the Soulseek login `SLSKD_SLSK_USERNAME` and `SLSKD_SLSK_PASSWORD` (required), the web UI login `SLSKD_USERNAME` and `SLSKD_PASSWORD`, and optionally `SLSKD_JWT_KEY` |
 | `plausible.secretKeybaseFile` | `/run/secrets/plausible-secret-keybase` | Secret key base of at least 64 characters, e.g. from `openssl rand -base64 64` |
 | `radicale.passwordFile` | `/run/secrets/radicale.htpasswd` | htpasswd file, one `user:password` line per user, plain-text passwords |
-| `matrix.registrationSecretFile` | `/run/secrets/matrix-registration-secret.yaml` | Synapse config with one line, `registration_shared_secret: "<secret>"` |
+| `matrix.registrationSecretFile` | `/run/secrets/matrix-registration-secret.yaml` | Synapse config with one line, `registration_shared_secret: "<secret>"`; read by the `matrix-synapse` user |
 | `wireguard-netns.configFile` | `/run/secrets/wireguard-wg0.conf` | Plain `wg setconf` config (not wg-quick) with the private key and peer |
 | `paperless.passwordFile` | `/run/secrets/paperless-admin-password` | Only the initial Paperless admin password |
 | `forgejo-runner.atticTokenFile` | `/run/secrets/attic-token.env` | systemd `EnvironmentFile` with `ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64` |
@@ -308,7 +313,7 @@ requires an explicit path:
 | Setting | Path used by the example hosts | Contents |
 | --- | --- | --- |
 | `miniflux.adminCredentialsFile` | `/run/secrets/miniflux-admin.env` | systemd `EnvironmentFile` with `ADMIN_USERNAME` and `ADMIN_PASSWORD` |
-| `grafana.secretKeyFile` | `/run/secrets/grafana-secret-key` | Grafana's `security.secret_key` |
+| `grafana.secretKeyFile` | `/run/secrets/grafana-secret-key` | Grafana's `security.secret_key`; read by the `grafana` user |
 | `forgejo-runner.tokenFile` | `/run/secrets/forgejo-runner-token` | Only the runner token (see below) |
 
 These settings are optional and off by default:

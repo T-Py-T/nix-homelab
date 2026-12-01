@@ -37,8 +37,9 @@ in
       default = "/run/secrets/matrix-registration-secret.yaml";
       description = ''
         Runtime Synapse config file holding one line,
-        `registration_shared_secret: "<secret>"`. Provision it outside the Nix
-        store before activation.
+        `registration_shared_secret: "<secret>"`. Synapse reads it as the
+        matrix-synapse user, so that user must be able to read it. Provision it
+        outside the Nix store before activation.
       '';
     };
     monitoredServices = lib.mkOption {

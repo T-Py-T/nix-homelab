@@ -27,5 +27,8 @@ just check            # evaluate the flake
 just deploy alison    # build on the target and switch
 ```
 
+Before the first deploy, provision the ten secret files these profiles need
+on the host; [nixos.md](./nixos.md#secrets) lists each path and its format.
+
 First-time install on a fresh box, the SSH config, and how profiles work: see
 [nixos.md](./nixos.md).
