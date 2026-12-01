@@ -30,7 +30,7 @@ in
       default = "${homelab.mounts.data}/Documents/Paperless/Import";
     };
     passwordFile = lib.mkOption {
-      type = lib.types.path;
+      type = lib.types.externalPath;
       default = "/run/secrets/paperless-admin-password";
       description = ''
         Runtime file holding only the initial Paperless admin password.
@@ -70,8 +70,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.paperless.passwordFile" = cfg.passwordFile;
-
     services.${service} = {
       enable = true;
       passwordFile = cfg.passwordFile;

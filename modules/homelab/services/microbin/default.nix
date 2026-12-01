@@ -28,7 +28,7 @@ in
       default = "bin.${homelab.baseDomain}";
     };
     passwordFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr lib.types.externalPath;
       default = null;
       example = "/run/secrets/microbin.env";
       description = ''
@@ -57,8 +57,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.microbin.passwordFile" = cfg.passwordFile;
-
     services.${service} = {
       enable = true;
       passwordFile = lib.mkIf (cfg.passwordFile != null) cfg.passwordFile;

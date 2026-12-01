@@ -35,7 +35,7 @@ in
       default = [ cfg.namespace ];
     };
     configFile = lib.mkOption {
-      type = lib.types.path;
+      type = lib.types.externalPath;
       default = "/run/secrets/wireguard-wg0.conf";
       description = ''
         Runtime WireGuard config file in plain `wg setconf` format (not
@@ -56,8 +56,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.wireguard-netns.configFile" = cfg.configFile;
-
     systemd.services."netns@" = {
       description = "%I network namespace";
       before = [ "network.target" ];

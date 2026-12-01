@@ -29,7 +29,7 @@ in
     };
 
     secretKeyFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr lib.types.externalPath;
       default = null;
       example = "/run/secrets/grafana-secret-key";
       description = ''
@@ -57,8 +57,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.grafana.secretKeyFile" = cfg.secretKeyFile;
-
     assertions = [
       {
         assertion = cfg.secretKeyFile != null;

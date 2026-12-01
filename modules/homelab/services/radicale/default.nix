@@ -27,7 +27,7 @@ in
       default = "cal.${homelab.baseDomain}";
     };
     passwordFile = lib.mkOption {
-      type = lib.types.path;
+      type = lib.types.externalPath;
       default = "/run/secrets/radicale.htpasswd";
       description = ''
         Runtime htpasswd file with one `user:password` line per Radicale user,
@@ -55,8 +55,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.radicale.passwordFile" = cfg.passwordFile;
-
     systemd.services.radicale.serviceConfig.LoadCredential = "radicale.htpasswd:${cfg.passwordFile}";
 
     services.radicale = {

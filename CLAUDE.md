@@ -89,7 +89,6 @@ It is picked up automatically - no flake edit.
 - Prefer real upstream NixOS `services.*` modules; wrap them in the `homelab.services.<name>` namespace.
 - Container-based services use podman (`virtualisation.oci-containers.backend = "podman"`).
 - Secret settings are runtime file paths (defaults under `/run/secrets`), never
-  values or Nix store files. A service registers each secret setting in
-  `homelab.secretFiles`, and an assertion rejects any that points into the store.
-  The file list lives in docs/nixos.md#secrets.
+  values or Nix store files. Type them `lib.types.externalPath` so evaluation
+  rejects a store path. The file list lives in docs/nixos.md#secrets.
 ```
