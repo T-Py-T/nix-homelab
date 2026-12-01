@@ -29,9 +29,10 @@ in
       type = lib.types.externalPath;
       default = "/run/secrets/plausible-secret-keybase";
       description = ''
-        Runtime file holding Plausible's secret key base: at least 64
-        characters, for example from `openssl rand -base64 64`. Provision it
-        outside the Nix store before activation.
+        Runtime file holding Plausible's secret key base: at least 32 bytes,
+        or Plausible refuses to start; for example from
+        `openssl rand -base64 48`. Provision it outside the Nix store before
+        activation.
       '';
     };
 
