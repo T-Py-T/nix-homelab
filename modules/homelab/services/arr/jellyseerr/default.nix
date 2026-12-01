@@ -28,6 +28,10 @@ in
       default = 5055;
     };
     package = lib.mkPackageOption pkgs "seerr" { };
+    monitoredServices = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "seerr" ];
+    };
 
     homepage.name = lib.mkOption {
       type = lib.types.str;

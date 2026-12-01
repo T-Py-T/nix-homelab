@@ -27,6 +27,10 @@ in
       type = lib.types.str;
       default = "home.${homelab.baseDomain}";
     };
+    monitoredServices = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "podman-homeassistant" ];
+    };
 
     homepage.name = lib.mkOption {
       type = lib.types.str;

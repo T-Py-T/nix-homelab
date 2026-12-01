@@ -110,7 +110,10 @@ in
       serviceConfig.Type = "oneshot";
       unitConfig.ConditionPathExists = "!${keyFile}";
     };
-    systemd.services.lk-jwt-service.environment.LIVEKIT_FULL_ACCESS_HOMESERVERS = cfg.url;
+    # lk-jwt-service matches this against the caller's Matrix server name (the
+    # part after the colon in @alice:example.com), not the client URL.
+    systemd.services.lk-jwt-service.environment.LIVEKIT_FULL_ACCESS_HOMESERVERS =
+      config.services.matrix-synapse.settings.server_name;
 
     services.caddy.virtualHosts =
       let

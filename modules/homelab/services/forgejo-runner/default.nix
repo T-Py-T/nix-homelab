@@ -74,6 +74,12 @@ in
       type = lib.types.str;
       default = "cache.${hl.baseDomain}";
     };
+    atticPort = lib.mkOption {
+      type = lib.types.port;
+      # Not Attic's upstream 8080: SABnzbd already listens there on the same host.
+      default = 8090;
+      description = "Local port the Attic binary cache listens on behind Caddy.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -90,7 +96,7 @@ in
       enable = true;
       environmentFile = cfg.atticTokenFile;
       settings = {
-        listen = "127.0.0.1:8080";
+        listen = "127.0.0.1:${toString cfg.atticPort}";
         allowed-hosts = [ cfg.atticUrl ];
         api-endpoint = "https://${cfg.atticUrl}/";
         jwt = { };

@@ -16,25 +16,28 @@ let
   homelab = config.homelab;
   hl = config.homelab.services;
 
-  # Categories rendered on the dashboard, in display order.
-  categories = [
+  # Enabled services that declare homepage metadata.
+  listed = lib.attrsets.filterAttrs (
+    _name: value: lib.isAttrs value && (value.enable or false) && value ? homepage
+  ) hl;
+
+  servicesInCategory =
+    category: lib.attrsets.filterAttrs (_name: value: value.homepage.category == category) listed;
+
+  # Every category an enabled service declares gets a section, so a module
+  # with a new category (Arr, Smart Home) is never silently dropped. These
+  # lead in this order; any others follow alphabetically.
+  preferredOrder = [
     "Observability"
     "AI"
     "Media"
     "Downloads"
     "Services"
   ];
-
-  # All enabled services that declare homepage metadata for a given category.
-  servicesInCategory =
-    category:
-    lib.attrsets.filterAttrs (
-      _name: value:
-      lib.isAttrs value
-      && (value.enable or false)
-      && value ? homepage
-      && value.homepage.category == category
-    ) hl;
+  usedCategories = lib.unique (lib.mapAttrsToList (_name: value: value.homepage.category) listed);
+  categories =
+    builtins.filter (c: builtins.elem c usedCategories) preferredOrder
+    ++ lib.sort lib.lessThan (lib.subtractLists preferredOrder usedCategories);
 in
 {
   options.homelab.services.homepage = {
@@ -49,6 +52,10 @@ in
       type = lib.types.str;
       default = homelab.baseDomain;
       description = "Homepage is served at the bare base domain by default.";
+    };
+    monitoredServices = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "homepage-dashboard" ];
     };
   };
 

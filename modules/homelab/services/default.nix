@@ -42,6 +42,50 @@ let
   );
   unknownProfiles = builtins.filter (p: !(cfg.services.profiles ? ${p})) cfg.services.enabledProfiles;
   unknownServices = builtins.filter (s: !(builtins.elem s serviceNames)) enabledServices;
+
+  # Group `items` ({ key; owner; }) by key and keep the keys claimed by more
+  # than one distinct owner, as { key = [ owners ]; }.
+  duplicatesBy =
+    items:
+    lib.filterAttrs (_key: owners: builtins.length owners > 1) (
+      lib.mapAttrs (_key: group: lib.unique (map (i: i.owner) group)) (builtins.groupBy (i: i.key) items)
+    );
+  describeDuplicates =
+    dups:
+    lib.concatStringsSep "; " (lib.mapAttrsToList (key: owners: "${key} <- ${toString owners}") dups);
+
+  # Guard: no two enabled services share a URL. Open WebUI and Matrix both
+  # default to chat.<baseDomain>, and Caddy would merge them into one site.
+  serviceUrls = lib.concatMap (
+    name:
+    let
+      svc = cfg.services.${name};
+    in
+    lib.optional (svc.enable && svc ? url) {
+      key = svc.url;
+      owner = name;
+    }
+  ) serviceNames;
+  duplicateUrls = duplicatesBy serviceUrls;
+
+  # Guard: no two Caddy sites proxy to the same local address. SABnzbd and
+  # Attic both listened on 127.0.0.1:8080, so both sites reached one backend.
+  proxyTargets = lib.concatLists (
+    lib.mapAttrsToList (
+      site: vhost:
+      lib.concatMap (
+        line:
+        let
+          m = builtins.match "[[:space:]]*reverse_proxy([[:space:]]+@[^[:space:]]+)?[[:space:]]+(https?://)?([^[:space:]{]+).*" line;
+        in
+        lib.optional (m != null) {
+          key = builtins.elemAt m 2;
+          owner = site;
+        }
+      ) (lib.splitString "\n" vhost.extraConfig)
+    ) config.services.caddy.virtualHosts
+  );
+  duplicateProxyTargets = duplicatesBy proxyTargets;
 in
 {
   options.homelab = {
@@ -181,6 +225,14 @@ in
       {
         assertion = unknownServices == [ ];
         message = "homelab.services.profiles reference unknown service(s): ${toString unknownServices}. These have no matching homelab.services.<name> module.";
+      }
+      {
+        assertion = duplicateUrls == { };
+        message = "Two or more enabled homelab services share a URL, so Caddy would serve them as one site (${describeDuplicates duplicateUrls}). Set homelab.services.<name>.url on all but one of them.";
+      }
+      {
+        assertion = duplicateProxyTargets == { };
+        message = "Two or more Caddy sites proxy to the same local address, so they reach one backend (${describeDuplicates duplicateProxyTargets}). Move one of those services to a free port.";
       }
     ];
 

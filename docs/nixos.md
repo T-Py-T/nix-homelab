@@ -152,7 +152,9 @@ a different tier selection - that is how load is spread across the fleet:
 ## GPU / AI model serving
 
 The `ai` profile serves LLMs locally: **Ollama** (model backend, API at
-`ollama.<baseDomain>`) and **Open WebUI** (chat UI at `chat.<baseDomain>`). On a
+`ollama.<baseDomain>`) and **Open WebUI** (chat UI at `chat.<baseDomain>`).
+Matrix defaults to the same `chat.<baseDomain>`, so a host running both must set
+one of their `url` options to another name. On a
 host with an NVIDIA GPU, enable `homelab.gpu` and Ollama automatically builds
 against CUDA:
 
@@ -243,6 +245,20 @@ in
   };
 }
 ```
+
+Evaluation checks three things about every host, and fails with a message
+naming what to change:
+
+- no two enabled services share a `url`;
+- no two Caddy sites `reverse_proxy` to the same local address, so pick a port
+  no other service uses;
+- every unit the login banner checks exists. The banner checks a unit named
+  after the service; if the real systemd unit differs (a container runs as
+  `podman-<name>`, for example), declare it with a `monitoredServices` option
+  defaulting to `[ "<unit>" ]`.
+
+Homepage gets one section per `homepage.category` in use, so a new category
+needs no dashboard change.
 
 List the new service in a profile (`homelab.services.profiles`) or enable it
 directly on a host to turn it on. Icons come from the

@@ -28,6 +28,10 @@ in
       type = lib.types.str;
       default = "ccu.${homelab.baseDomain}";
     };
+    monitoredServices = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "podman-ccu" ];
+    };
 
     homepage.name = lib.mkOption {
       type = lib.types.str;
@@ -48,6 +52,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = homelab.services.homeassistant.enable;
+        message = "homelab.services.raspberrymatic needs homelab.services.homeassistant.enable = true: the CCU container runs inside Home Assistant's network namespace.";
+      }
+    ];
+
     systemd.tmpfiles.rules = [ "d ${cfg.configDir} 0775 ${homelab.user} ${homelab.group} - -" ];
 
     services.caddy.virtualHosts."${cfg.url}".extraConfig = ''
@@ -65,7 +76,9 @@ in
         image = "ghcr.io/jens-maus/raspberrymatic:latest";
         autoStart = true;
         hostname = "ccu";
-        dependsOn = [ "homeassistant" ];
+        # Conditional so a host without Home Assistant reaches the assertion above
+        # instead of failing on a missing container reference.
+        dependsOn = lib.optional homelab.services.homeassistant.enable "homeassistant";
         extraOptions = [
           "--pull=newer"
           "--privileged"

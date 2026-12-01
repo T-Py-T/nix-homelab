@@ -29,6 +29,8 @@ let
     )
   );
 
+  undefinedUnits = builtins.filter (unit: !(config.systemd.services ? ${unit})) monitoredServices;
+
   motd = pkgs.writeShellScriptBin "motd" ''
     #! /usr/bin/env bash
     source /etc/os-release
@@ -72,15 +74,30 @@ in
     enable = lib.mkEnableOption "the login MOTD banner";
   };
 
-  config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ motd ];
+  config = lib.mkMerge [
+    # Guard: every unit the banner checks is a defined systemd service. Five
+    # services were checked under names with no unit (homepage, homeassistant,
+    # raspberrymatic, jellyseerr, node-exporter) and always showed inactive.
+    # Runs whether or not the banner is on, so every host evaluation checks it.
+    {
+      assertions = [
+        {
+          assertion = undefinedUnits == [ ];
+          message = "The login banner checks unit(s) that are not systemd services: ${toString undefinedUnits}. Set homelab.services.<name>.monitoredServices to the service's real unit name.";
+        }
+      ];
+    }
 
-    # Print the MOTD on interactive login shells.
-    programs.bash.interactiveShellInit = ''
-      if [[ $- == *i* ]] && [[ -z "$MOTD_SHOWN" ]]; then
-        export MOTD_SHOWN=1
-        ${motd}/bin/motd
-      fi
-    '';
-  };
+    (lib.mkIf cfg.enable {
+      environment.systemPackages = [ motd ];
+
+      # Print the MOTD on interactive login shells.
+      programs.bash.interactiveShellInit = ''
+        if [[ $- == *i* ]] && [[ -z "$MOTD_SHOWN" ]]; then
+          export MOTD_SHOWN=1
+          ${motd}/bin/motd
+        fi
+      '';
+    })
+  ];
 }

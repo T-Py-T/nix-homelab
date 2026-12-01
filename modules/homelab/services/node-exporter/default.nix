@@ -22,6 +22,10 @@ in
       default = 9100;
       description = "Port the node exporter listens on.";
     };
+    monitoredServices = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "prometheus-node-exporter" ];
+    };
 
     enabledCollectors = lib.mkOption {
       type = lib.types.listOf lib.types.str;

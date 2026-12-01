@@ -37,7 +37,13 @@
         perSystem =
           { pkgs, system, ... }:
           {
-            checks = lib.optionalAttrs (system == "aarch64-linux") {
+            checks = {
+              service-wiring = import ./tests/service-wiring.nix {
+                inherit pkgs lib;
+                host = self.nixosConfigurations.alison;
+              };
+            }
+            // lib.optionalAttrs (system == "aarch64-linux") {
               miniflux-grafana-vm = import ./tests/miniflux-grafana.nix {
                 inherit pkgs;
                 sourceRevision = self.rev or "dirty";
