@@ -30,14 +30,12 @@ in
     passwordFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
-      example = lib.literalExpression ''
-        pkgs.writeText "microbin-secret.txt" '''
-          MICROBIN_ADMIN_USERNAME=admin
-          MICROBIN_ADMIN_PASSWORD=changeme
-          MICROBIN_UPLOADER_PASSWORD=changeme
-        '''
+      example = "/run/secrets/microbin.env";
+      description = ''
+        Runtime EnvironmentFile with MICROBIN_ADMIN_USERNAME,
+        MICROBIN_ADMIN_PASSWORD and MICROBIN_UPLOADER_PASSWORD, kept outside
+        the Nix store.
       '';
-      description = "EnvironmentFile with MICROBIN_* admin/uploader credentials.";
     };
 
     homepage.name = lib.mkOption {
@@ -59,6 +57,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.microbin.passwordFile" = cfg.passwordFile;
+
     services.${service} = {
       enable = true;
       passwordFile = lib.mkIf (cfg.passwordFile != null) cfg.passwordFile;

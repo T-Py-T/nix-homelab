@@ -265,11 +265,61 @@ directly on a host to turn it on. Icons come from the
 [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) set that
 Homepage bundles.
 
+A service that needs a secret takes a file path option, defaulting to
+`/run/secrets/<name>` or to `null` with an assertion, and registers it inside
+its `config` block so the store-path assertion covers it:
+
+```nix
+homelab.secretFiles."homelab.services.myservice.passwordFile" = cfg.passwordFile;
+```
+
+Add the file to the tables under [Secrets](#secrets).
+
 ## Secrets
 
-Miniflux, Grafana and the Forgejo runner deliberately have no credential
-defaults. When one of them is enabled, evaluation requires an explicit runtime
-file path:
+Secret settings hold paths to runtime files on the host, never the values. No
+secret setting defaults to a file in the Nix store, because any local user can
+read the store. Evaluation fails with an assertion naming the setting if one
+points into the store, for example at a `pkgs.writeText` file or a file kept in
+this repository.
+
+The flake neither creates these files nor contains their values. Provision each
+file an enabled service needs on the host before activation, with a secret
+manager such as [agenix](https://github.com/ryantm/agenix), sops-nix, or
+another out-of-band mechanism. A missing file does not fail evaluation; the
+service fails when it starts.
+
+These settings default to a path under `/run/secrets`; enabling the service is
+enough, as long as the file exists:
+
+| Setting | Default path | Contents |
+| --- | --- | --- |
+| `slskd.environmentFile` | `/run/secrets/slskd.env` | systemd `EnvironmentFile` with `SLSKD_USERNAME`, `SLSKD_PASSWORD` and `SLSKD_JWT` |
+| `plausible.secretKeybaseFile` | `/run/secrets/plausible-secret-keybase` | Secret key base of at least 64 characters, e.g. from `openssl rand -base64 64` |
+| `radicale.passwordFile` | `/run/secrets/radicale.htpasswd` | htpasswd file, one `user:password` line per user, plain-text passwords |
+| `matrix.registrationSecretFile` | `/run/secrets/matrix-registration-secret.yaml` | Synapse config with one line, `registration_shared_secret: "<secret>"` |
+| `wireguard-netns.configFile` | `/run/secrets/wireguard-wg0.conf` | Plain `wg setconf` config (not wg-quick) with the private key and peer |
+| `paperless.passwordFile` | `/run/secrets/paperless-admin-password` | Only the initial Paperless admin password |
+| `forgejo-runner.atticTokenFile` | `/run/secrets/attic-token.env` | systemd `EnvironmentFile` with `ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64` |
+
+These settings have no default; when the service is enabled, evaluation
+requires an explicit path:
+
+| Setting | Path used by the example hosts | Contents |
+| --- | --- | --- |
+| `miniflux.adminCredentialsFile` | `/run/secrets/miniflux-admin.env` | systemd `EnvironmentFile` with `ADMIN_USERNAME` and `ADMIN_PASSWORD` |
+| `grafana.secretKeyFile` | `/run/secrets/grafana-secret-key` | Grafana's `security.secret_key` |
+| `forgejo-runner.tokenFile` | `/run/secrets/forgejo-runner-token` | Only the runner token (see below) |
+
+These settings are optional and off by default:
+
+| Setting | Contents |
+| --- | --- |
+| `microbin.passwordFile` | systemd `EnvironmentFile` with `MICROBIN_ADMIN_USERNAME`, `MICROBIN_ADMIN_PASSWORD` and `MICROBIN_UPLOADER_PASSWORD` |
+| `navidrome.environmentFile` | systemd `EnvironmentFile` with `ND_*` settings such as `ND_LASTFM_APIKEY` |
+| `homelab.reverseProxy.acme.dnsCredentialsFile` | systemd `EnvironmentFile` with `CF_DNS_API_TOKEN` |
+
+All settings above except the last live under `homelab.services`. For example:
 
 ```nix
 homelab.services = {
@@ -277,24 +327,19 @@ homelab.services = {
   grafana.secretKeyFile = "/run/secrets/grafana-secret-key";
   forgejo-runner.uuid = "<runner UUID>";
   forgejo-runner.tokenFile = "/run/secrets/forgejo-runner-token";
+  # Override a default path if your secret manager puts the file elsewhere:
+  paperless.passwordFile = "/run/agenix/paperless-admin-password";
 };
 ```
 
-The Miniflux file is a systemd `EnvironmentFile` containing
-`ADMIN_USERNAME` and `ADMIN_PASSWORD`; the Grafana file contains its
-`security.secret_key`. The Forgejo runner connects with a UUID and token pair
-created in Forgejo (Site administration > Actions > Runners); the token file
-holds only the token. A runner registered before this change keeps both values
-in `/var/lib/gitea-runner/default/.runner`. These literal paths are configuration contracts only.
-The flake neither creates the files nor contains their values, so provision
-them on each host before activation with a secret manager such as
-[agenix](https://github.com/ryantm/agenix), sops-nix, or another out-of-band
-mechanism.
+The Forgejo runner connects with a UUID and token pair created in Forgejo
+(Site administration > Actions > Runners); the token file holds only the
+token. A runner registered before the runner module change keeps both values
+in `/var/lib/gitea-runner/default/.runner`.
 
-The tracked `alison` configuration declares all three paths, while `grace` declares
-the Grafana path used by its `core` profile. Missing option values fail NixOS
-evaluation with a service-specific assertion; missing files still fail the
-service at runtime and remain the operator's provisioning responsibility.
+The tracked `alison` configuration declares the three required paths and enables
+every service with a default path, so deploying it needs all ten files. `grace`
+needs only `/run/secrets/grafana-secret-key` for its `core` profile.
 
 Nextcloud takes no admin password: NixOS no longer creates its admin account.
 After the first activation, run `nextcloud-occ user:add <username>` and

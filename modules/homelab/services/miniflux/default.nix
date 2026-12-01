@@ -57,6 +57,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.miniflux.adminCredentialsFile" = cfg.adminCredentialsFile;
+
     assertions = [
       {
         assertion = cfg.adminCredentialsFile != null;

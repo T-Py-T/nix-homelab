@@ -11,8 +11,8 @@
 # Deluge. Completed downloads are auto-imported into the music library with
 # beets (see ./beets.nix, which provides the default beets config).
 #
-# NOTE: `environmentFile` (slskd credentials) defaults to a build-time
-# placeholder so the host evaluates - override it with a real secret before use.
+# NOTE: `environmentFile` (slskd credentials) is read at runtime from
+# /run/secrets/slskd.env by default; provision it before activation.
 # ============================================================================
 let
   service = "slskd";
@@ -48,13 +48,11 @@ in
     };
     environmentFile = lib.mkOption {
       type = lib.types.path;
-      default = pkgs.writeText "slskd-env" ''
-        SLSKD_USERNAME=slskd
-        SLSKD_PASSWORD=changeme
-        SLSKD_JWT=changemechangemechangemechangeme
+      default = "/run/secrets/slskd.env";
+      description = ''
+        Runtime EnvironmentFile with SLSKD_USERNAME, SLSKD_PASSWORD and
+        SLSKD_JWT. Provision it outside the Nix store before activation.
       '';
-      defaultText = lib.literalMD "a build-time placeholder - override with a secret!";
-      description = "File with slskd credentials (SLSKD_USERNAME/PASSWORD/JWT).";
     };
 
     homepage.name = lib.mkOption {
@@ -76,6 +74,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.slskd.environmentFile" = cfg.environmentFile;
+
     systemd.tmpfiles.rules = map (x: "d ${x} 0775 ${hl.user} ${hl.group} - -") [
       cfg.musicDir
       "${cfg.musicDir}/.beets"

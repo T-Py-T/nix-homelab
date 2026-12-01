@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 # ============================================================================
@@ -9,8 +8,9 @@
 #
 # Document management system with OCR.
 #
-# NOTE: `passwordFile` sets the initial admin password. It defaults to a
-# build-time placeholder so the host evaluates - replace it before use.
+# NOTE: `passwordFile` sets the initial admin password and is read at runtime
+# from /run/secrets/paperless-admin-password by default; provision it before
+# activation.
 # ============================================================================
 let
   service = "paperless";
@@ -31,9 +31,11 @@ in
     };
     passwordFile = lib.mkOption {
       type = lib.types.path;
-      default = pkgs.writeText "paperless-admin-password" "changeme";
-      defaultText = lib.literalMD "a build-time placeholder - override with a secret!";
-      description = "File with the initial Paperless admin password.";
+      default = "/run/secrets/paperless-admin-password";
+      description = ''
+        Runtime file holding only the initial Paperless admin password.
+        Provision it outside the Nix store before activation.
+      '';
     };
     url = lib.mkOption {
       type = lib.types.str;
@@ -68,6 +70,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.paperless.passwordFile" = cfg.passwordFile;
+
     services.${service} = {
       enable = true;
       passwordFile = cfg.passwordFile;

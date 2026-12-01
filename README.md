@@ -110,18 +110,20 @@ at your machine, TLS), follow [docs/nixos.md](docs/nixos.md#set-up-the-first-box
 
 ## Secrets
 
-Tracked configuration holds paths to secrets, never the values. Miniflux,
-Grafana and the Forgejo runner, for example, expect these files on the target
-host:
+Tracked configuration holds paths to secrets, never the values, and
+evaluation fails if a secret setting points into the Nix store. Each enabled
+service reads its secret from a file on the target host, for example:
 
 ```text
 /run/secrets/miniflux-admin.env
 /run/secrets/grafana-secret-key
 /run/secrets/forgejo-runner-token
+/run/secrets/paperless-admin-password
 ```
 
 Provision them through a secret manager or another out-of-band process before
-activation. File formats are in [docs/nixos.md](docs/nixos.md#secrets).
+activation. Every file, its default path and its format are listed in
+[docs/nixos.md](docs/nixos.md#secrets).
 
 ## Validate a change
 

@@ -4,11 +4,6 @@
 }:
 let
   flakeLockHash = builtins.hashFile "sha256" ../flake.lock;
-  minifluxCredentials = pkgs.writeText "miniflux-admin-test.env" ''
-    ADMIN_USERNAME=vm-test-admin
-    ADMIN_PASSWORD=synthetic-test-only-password
-  '';
-  grafanaSecretKey = pkgs.writeText "grafana-test-secret-key" "synthetic-test-only-grafana-key";
 in
 pkgs.testers.runNixOSTest {
   name = "miniflux-grafana";
@@ -18,6 +13,17 @@ pkgs.testers.runNixOSTest {
     {
       imports = [ ../modules/homelab ];
 
+      # Secret settings must name runtime files outside the Nix store, so the
+      # synthetic test-only values are placed on the VM's filesystem under /etc
+      # the way a secret manager would place real ones under /run/secrets.
+      environment.etc = {
+        "homelab-test-secrets/miniflux-admin.env".text = ''
+          ADMIN_USERNAME=vm-test-admin
+          ADMIN_PASSWORD=synthetic-test-only-password
+        '';
+        "homelab-test-secrets/grafana-secret-key".text = "synthetic-test-only-grafana-key";
+      };
+
       homelab = {
         enable = true;
         baseDomain = "test.invalid";
@@ -25,12 +31,12 @@ pkgs.testers.runNixOSTest {
           miniflux = {
             enable = true;
             url = "rss.test.invalid";
-            adminCredentialsFile = minifluxCredentials;
+            adminCredentialsFile = "/etc/homelab-test-secrets/miniflux-admin.env";
           };
           grafana = {
             enable = true;
             url = "grafana.test.invalid";
-            secretKeyFile = grafanaSecretKey;
+            secretKeyFile = "/etc/homelab-test-secrets/grafana-secret-key";
           };
         };
       };

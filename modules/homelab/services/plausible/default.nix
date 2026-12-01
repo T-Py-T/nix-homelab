@@ -1,7 +1,6 @@
 {
   lib,
   config,
-  pkgs,
   ...
 }:
 # ============================================================================
@@ -9,8 +8,9 @@
 #
 # Privacy-friendly web analytics.
 #
-# NOTE: `secretKeybaseFile` defaults to a build-time placeholder so the host
-# evaluates - replace it with a real 64-char secret before use.
+# NOTE: `secretKeybaseFile` is read at runtime from
+# /run/secrets/plausible-secret-keybase by default; provision it before
+# activation.
 # ============================================================================
 let
   service = "plausible";
@@ -27,9 +27,12 @@ in
     };
     secretKeybaseFile = lib.mkOption {
       type = lib.types.path;
-      default = pkgs.writeText "plausible-keybase" "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-      defaultText = lib.literalMD "a build-time placeholder - override with a secret!";
-      description = "File containing the Plausible secret key base.";
+      default = "/run/secrets/plausible-secret-keybase";
+      description = ''
+        Runtime file holding Plausible's secret key base: at least 64
+        characters, for example from `openssl rand -base64 64`. Provision it
+        outside the Nix store before activation.
+      '';
     };
 
     homepage.name = lib.mkOption {
@@ -51,6 +54,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.plausible.secretKeybaseFile" = cfg.secretKeybaseFile;
+
     services.plausible = {
       enable = true;
       server = {
