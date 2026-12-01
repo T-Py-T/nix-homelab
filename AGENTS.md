@@ -24,7 +24,7 @@ front of mind.
 ## Build, Test, and Development Commands
 - `nix develop` (or direnv) enters the dev shell with `just` and `nixos-rebuild`.
 - `just check` / `nix flake check` evaluates every host, the formatter config and
-  the `service-wiring` check.
+  the `service-wiring` and `secret-store-paths` checks.
 - `just build <host>` builds a host closure locally without deploying.
 - `just dry-run <host>` dry-activates on the target; `just deploy <host>` switches.
 - `just fmt` / `nix fmt` runs treefmt (nixfmt, deadnix, shellcheck).

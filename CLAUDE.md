@@ -58,7 +58,7 @@ let service = "<name>"; cfg = config.homelab.services.${service}; homelab = conf
 
 ```bash
 nix develop            # dev shell (just, nixos-rebuild)
-just check             # nix flake check - evaluate all hosts + service-wiring
+just check             # nix flake check - evaluate all hosts + service-wiring + secret-store-paths
 just fmt               # treefmt: nixfmt + deadnix + shellcheck
 just build <host>      # build a host closure locally
 just dry-run <host>    # dry-activate on the target host
@@ -81,8 +81,9 @@ It is picked up automatically - no flake edit.
 
 ## Checks
 - Pull requests run `scripts/ci-local.sh`: `nix flake check --no-build`
-  (evaluates both hosts and the `service-wiring` check), then builds the
-  treefmt check, which fails on any unformatted file. Run `just fmt` first.
+  (evaluates both hosts and the `service-wiring` and `secret-store-paths`
+  checks), then builds the treefmt check, which fails on any unformatted
+  file. Run `just fmt` first.
 - `miniflux-grafana-vm` (aarch64-linux only) is the VM restore test; build it by hand.
 
 ## Notes

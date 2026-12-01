@@ -129,7 +129,7 @@ activation. Every file, its default path and its format are listed in
 
 ```sh
 just fmt                     # nixfmt + deadnix + shellcheck through treefmt
-nix flake check --no-build   # evaluate every Linux host and the service-wiring check
+nix flake check --no-build   # evaluate every Linux host and the service-wiring and secret-store-paths checks
 scripts/ci-local.sh          # what CI runs: the flake check, then the treefmt build
 ```
 
