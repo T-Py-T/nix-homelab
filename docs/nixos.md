@@ -306,7 +306,7 @@ enough, as long as the file exists:
 | Setting | Default path | Contents |
 | --- | --- | --- |
 | `slskd.environmentFile` | `/run/secrets/slskd.env` | systemd `EnvironmentFile` with the Soulseek login `SLSKD_SLSK_USERNAME` and `SLSKD_SLSK_PASSWORD` (required), the web UI login `SLSKD_USERNAME` and `SLSKD_PASSWORD`, and optionally `SLSKD_JWT_KEY` |
-| `plausible.secretKeybaseFile` | `/run/secrets/plausible-secret-keybase` | Secret key base of at least 32 bytes (Plausible refuses to start otherwise), e.g. from `openssl rand -base64 48` |
+| `plausible.secretKeybaseFile` | `/run/secrets/plausible-secret-keybase` | Secret key base of at least 64 bytes, e.g. from `openssl rand -base64 48`; Plausible starts with 32, but its session cookies need 64 |
 | `radicale.passwordFile` | `/run/secrets/radicale.htpasswd` | htpasswd file, one `user:password` line per user, plain-text passwords |
 | `matrix.registrationSecretFile` | `/run/secrets/matrix-registration-secret.yaml` | Synapse config with one line, `registration_shared_secret: "<secret>"`; read by the `matrix-synapse` user |
 | `wireguard-netns.configFile` | `/run/secrets/wireguard-wg0.conf` | Plain `wg setconf` config (not wg-quick) with the private key and peer |
