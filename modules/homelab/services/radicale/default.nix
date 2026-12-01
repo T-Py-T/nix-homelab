@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 # ============================================================================
@@ -9,9 +8,9 @@
 #
 # CalDAV/CardDAV server.
 #
-# NOTE: `passwordFile` is an htpasswd file for user auth. It defaults to a
-# build-time placeholder (user `admin`, password `changeme`, stored plaintext)
-# so the host evaluates - replace it before use.
+# NOTE: `passwordFile` is an htpasswd file for user auth, read at runtime
+# from /run/secrets/radicale.htpasswd by default; provision it before
+# activation.
 # ============================================================================
 let
   service = "radicale";
@@ -29,9 +28,12 @@ in
     };
     passwordFile = lib.mkOption {
       type = lib.types.path;
-      default = pkgs.writeText "radicale.htpasswd" "admin:changeme\n";
-      defaultText = lib.literalMD "a build-time placeholder htpasswd - override with a secret!";
-      description = "htpasswd file with Radicale user credentials.";
+      default = "/run/secrets/radicale.htpasswd";
+      description = ''
+        Runtime htpasswd file with one `user:password` line per Radicale user,
+        passwords in plain text. Provision it outside the Nix store before
+        activation.
+      '';
     };
 
     homepage.name = lib.mkOption {
@@ -53,6 +55,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.radicale.passwordFile" = cfg.passwordFile;
+
     systemd.services.radicale.serviceConfig.LoadCredential = "radicale.htpasswd:${cfg.passwordFile}";
 
     services.radicale = {

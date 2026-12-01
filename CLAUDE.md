@@ -77,7 +77,8 @@ It is picked up automatically - no flake edit.
 ## Notes
 - Prefer real upstream NixOS `services.*` modules; wrap them in the `homelab.services.<name>` namespace.
 - Container-based services use podman (`virtualisation.oci-containers.backend = "podman"`).
-- Secrets are currently inline build-time placeholders (Miniflux admin creds,
-  Grafana `secretKeyFile`). Override these before exposing services; migrating to
-  agenix is the intended follow-up.
+- Secret settings are runtime file paths (defaults under `/run/secrets`), never
+  values or Nix store files. A service registers each secret setting in
+  `homelab.secretFiles`, and an assertion rejects any that points into the store.
+  The file list lives in docs/nixos.md#secrets.
 ```

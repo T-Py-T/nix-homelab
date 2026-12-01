@@ -14,8 +14,9 @@
 # The reference ships a large oembed `providers.json`; it is omitted here (the
 # default providers still work).
 #
-# NOTE: `registrationSecretFile` defaults to a build-time placeholder so the
-# host evaluates - replace it with a real secret before use.
+# NOTE: `registrationSecretFile` is read at runtime from
+# /run/secrets/matrix-registration-secret.yaml by default; provision it before
+# activation.
 # ============================================================================
 let
   service = "matrix";
@@ -33,11 +34,12 @@ in
     };
     registrationSecretFile = lib.mkOption {
       type = lib.types.path;
-      default = pkgs.writeText "matrix-registration-secret.yaml" ''
-        registration_shared_secret: "changeme-changeme-changeme"
+      default = "/run/secrets/matrix-registration-secret.yaml";
+      description = ''
+        Runtime Synapse config file holding one line,
+        `registration_shared_secret: "<secret>"`. Provision it outside the Nix
+        store before activation.
       '';
-      defaultText = lib.literalMD "a build-time placeholder - override with a secret!";
-      description = "Extra Synapse config file containing the registration shared secret.";
     };
     monitoredServices = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -63,6 +65,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.matrix.registrationSecretFile" = cfg.registrationSecretFile;
+
     users.users.matrix-synapse = {
       isSystemUser = true;
       createHome = true;

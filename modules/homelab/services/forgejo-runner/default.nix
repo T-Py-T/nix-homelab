@@ -18,8 +18,8 @@
 # in `tokenFile`. A runner registered by the old `services.gitea-actions-runner`
 # keeps both values in /var/lib/gitea-runner/default/.runner.
 #
-# NOTE: `atticTokenFile` defaults to a build-time placeholder so the host
-# evaluates - replace it with a real secret before use.
+# NOTE: `atticTokenFile` is read at runtime from /run/secrets/attic-token.env
+# by default; provision it before activation.
 # ============================================================================
 let
   service = "forgejo-runner";
@@ -64,11 +64,12 @@ in
     };
     atticTokenFile = lib.mkOption {
       type = lib.types.path;
-      default = pkgs.writeText "attic-token" ''
-        ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=changeme
+      default = "/run/secrets/attic-token.env";
+      description = ''
+        Runtime EnvironmentFile with ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64,
+        the base64 RS256 key Attic signs tokens with. Provision it outside the
+        Nix store before activation.
       '';
-      defaultText = lib.literalMD "a build-time placeholder - override with a secret!";
-      description = "EnvironmentFile with the Attic RS256 secret.";
     };
     atticUrl = lib.mkOption {
       type = lib.types.str;
@@ -83,6 +84,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.forgejo-runner.tokenFile" = cfg.tokenFile;
+    homelab.secretFiles."homelab.services.forgejo-runner.atticTokenFile" = cfg.atticTokenFile;
+
     assertions = [
       {
         assertion = cfg.uuid != null && cfg.tokenFile != null;

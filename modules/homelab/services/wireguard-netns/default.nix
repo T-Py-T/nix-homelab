@@ -13,8 +13,9 @@
 #
 # This is infrastructure, not a web service, so it has no homepage entry.
 #
-# NOTE: `configFile`/`privateIP`/`dnsIP` default to placeholders so the host
-# evaluates - set real values before enabling.
+# NOTE: `configFile` is read at runtime from /run/secrets/wireguard-wg0.conf by
+# default; provision it before activation. `privateIP`/`dnsIP` default to
+# placeholders - set real values before enabling.
 # ============================================================================
 let
   homelab = config.homelab;
@@ -35,17 +36,12 @@ in
     };
     configFile = lib.mkOption {
       type = lib.types.path;
-      default = pkgs.writeText "wg0.conf" ''
-        [Interface]
-        PrivateKey = 0000000000000000000000000000000000000000000=
-
-        [Peer]
-        PublicKey = 0000000000000000000000000000000000000000000=
-        Endpoint = 127.0.0.1:51820
-        AllowedIPs = 0.0.0.0/0
+      default = "/run/secrets/wireguard-wg0.conf";
+      description = ''
+        Runtime WireGuard config file in plain `wg setconf` format (not
+        wg-quick), holding the private key and peer. Provision it outside the
+        Nix store before activation.
       '';
-      defaultText = lib.literalMD "a build-time placeholder - override with a secret!";
-      description = "Wireguard config file (a plain `wg setconf` file, not wg-quick).";
     };
     privateIP = lib.mkOption {
       type = lib.types.str;
@@ -60,6 +56,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.wireguard-netns.configFile" = cfg.configFile;
+
     systemd.services."netns@" = {
       description = "%I network namespace";
       before = [ "network.target" ];

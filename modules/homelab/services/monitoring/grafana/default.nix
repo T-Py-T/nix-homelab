@@ -57,6 +57,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.grafana.secretKeyFile" = cfg.secretKeyFile;
+
     assertions = [
       {
         assertion = cfg.secretKeyFile != null;

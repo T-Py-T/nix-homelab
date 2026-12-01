@@ -34,11 +34,10 @@ in
     environmentFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
-      example = lib.literalExpression ''
-        pkgs.writeText "navidrome-env" '''
-          ND_LASTFM_APIKEY=abcabc
-          ND_LASTFM_SECRET=abcabc
-        '''
+      example = "/run/secrets/navidrome.env";
+      description = ''
+        Runtime EnvironmentFile with optional ND_* settings such as
+        ND_LASTFM_APIKEY and ND_LASTFM_SECRET, kept outside the Nix store.
       '';
     };
 
@@ -61,6 +60,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.secretFiles."homelab.services.navidrome.environmentFile" = cfg.environmentFile;
+
     systemd.tmpfiles.rules = [
       "d ${cfg.musicDir} 0775 ${hl.user} ${hl.group} - -"
     ];

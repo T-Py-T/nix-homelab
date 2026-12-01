@@ -42,6 +42,10 @@
                 inherit pkgs lib;
                 host = self.nixosConfigurations.alison;
               };
+              secret-store-paths = import ./tests/secret-store-paths.nix {
+                inherit pkgs;
+                inherit (inputs.nixpkgs.lib) nixosSystem;
+              };
             }
             // lib.optionalAttrs (system == "aarch64-linux") {
               miniflux-grafana-vm = import ./tests/miniflux-grafana.nix {
