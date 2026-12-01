@@ -265,12 +265,17 @@ directly on a host to turn it on. Icons come from the
 [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) set that
 Homepage bundles.
 
-A service that needs a secret takes a file path option, defaulting to
-`/run/secrets/<name>` or to `null` with an assertion, and registers it inside
-its `config` block so the store-path assertion covers it:
+A service that needs a secret takes a file path option typed
+`lib.types.externalPath` (wrapped in `nullOr` when optional), defaulting to
+`/run/secrets/<name>` or to `null` with an assertion. That type rejects Nix
+store paths and files kept in this repository:
 
 ```nix
-homelab.secretFiles."homelab.services.myservice.passwordFile" = cfg.passwordFile;
+passwordFile = lib.mkOption {
+  type = lib.types.externalPath;
+  default = "/run/secrets/myservice-password";
+  description = "Runtime file holding only the myservice password.";
+};
 ```
 
 Add the file to the tables under [Secrets](#secrets).
@@ -279,9 +284,10 @@ Add the file to the tables under [Secrets](#secrets).
 
 Secret settings hold paths to runtime files on the host, never the values. No
 secret setting defaults to a file in the Nix store, because any local user can
-read the store. Evaluation fails with an assertion naming the setting if one
-points into the store, for example at a `pkgs.writeText` file or a file kept in
-this repository.
+read the store. Every secret setting is typed `lib.types.externalPath`, so
+evaluation fails with a type error naming the setting if one points into the
+store, for example at a `pkgs.writeText` file or a file kept in this
+repository.
 
 The flake neither creates these files nor contains their values. Provision each
 file an enabled service needs on the host before activation, with a secret

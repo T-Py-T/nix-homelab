@@ -13,9 +13,10 @@ pkgs.testers.runNixOSTest {
     {
       imports = [ ../modules/homelab ];
 
-      # The store-path assertion checks only the configured path, so these
-      # /etc links pass it even though their test-only values stay in the Nix
-      # store. Never use environment.etc for a real secret.
+      # Secret options reject Nix store paths by type, but they check only the
+      # configured path, so these /etc links pass even though their test-only
+      # values stay in the Nix store. Never use environment.etc for a real
+      # secret.
       environment.etc = {
         "homelab-test-secrets/miniflux-admin.env".text = ''
           ADMIN_USERNAME=vm-test-admin

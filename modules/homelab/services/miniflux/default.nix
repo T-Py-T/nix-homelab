@@ -28,7 +28,7 @@ in
       default = "rss.${homelab.baseDomain}";
     };
     adminCredentialsFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr lib.types.externalPath;
       default = null;
       example = "/run/secrets/miniflux-admin.env";
       description = ''
@@ -57,8 +57,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.miniflux.adminCredentialsFile" = cfg.adminCredentialsFile;
-
     assertions = [
       {
         assertion = cfg.adminCredentialsFile != null;

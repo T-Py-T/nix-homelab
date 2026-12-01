@@ -63,7 +63,7 @@ in
       '';
     };
     atticTokenFile = lib.mkOption {
-      type = lib.types.path;
+      type = lib.types.externalPath;
       default = "/run/secrets/attic-token.env";
       description = ''
         Runtime EnvironmentFile with ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64,
@@ -84,9 +84,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.forgejo-runner.tokenFile" = cfg.tokenFile;
-    homelab.secretFiles."homelab.services.forgejo-runner.atticTokenFile" = cfg.atticTokenFile;
-
     assertions = [
       {
         assertion = cfg.uuid != null && cfg.tokenFile != null;

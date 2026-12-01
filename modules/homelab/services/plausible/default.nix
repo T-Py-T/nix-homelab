@@ -26,7 +26,7 @@ in
       default = "numbers.${hl.baseDomain}";
     };
     secretKeybaseFile = lib.mkOption {
-      type = lib.types.path;
+      type = lib.types.externalPath;
       default = "/run/secrets/plausible-secret-keybase";
       description = ''
         Runtime file holding Plausible's secret key base: at least 64
@@ -54,8 +54,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.plausible.secretKeybaseFile" = cfg.secretKeybaseFile;
-
     services.plausible = {
       enable = true;
       server = {

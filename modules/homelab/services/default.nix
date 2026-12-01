@@ -183,7 +183,7 @@ in
         };
 
         dnsCredentialsFile = lib.mkOption {
-          type = lib.types.nullOr lib.types.path;
+          type = lib.types.nullOr lib.types.externalPath;
           default = null;
           example = "/run/secrets/cloudflare-dns";
           description = ''
@@ -254,9 +254,6 @@ in
     # ------------------------------------------------------------------------
     # ACME (only when a public domain + Cloudflare token is configured)
     # ------------------------------------------------------------------------
-    homelab.secretFiles."homelab.reverseProxy.acme.dnsCredentialsFile" =
-      lib.mkIf proxy.acme.enable proxy.acme.dnsCredentialsFile;
-
     security.acme = lib.mkIf proxy.acme.enable {
       acceptTerms = true;
       defaults.email = proxy.acme.email;

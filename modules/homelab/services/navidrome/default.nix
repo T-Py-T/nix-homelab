@@ -32,7 +32,7 @@ in
       default = "music.${hl.baseDomain}";
     };
     environmentFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr lib.types.externalPath;
       default = null;
       example = "/run/secrets/navidrome.env";
       description = ''
@@ -60,8 +60,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.navidrome.environmentFile" = cfg.environmentFile;
-
     systemd.tmpfiles.rules = [
       "d ${cfg.musicDir} 0775 ${hl.user} ${hl.group} - -"
     ];

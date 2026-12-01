@@ -33,7 +33,7 @@ in
       default = "chat.${hl.baseDomain}";
     };
     registrationSecretFile = lib.mkOption {
-      type = lib.types.path;
+      type = lib.types.externalPath;
       default = "/run/secrets/matrix-registration-secret.yaml";
       description = ''
         Runtime Synapse config file holding one line,
@@ -66,8 +66,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.secretFiles."homelab.services.matrix.registrationSecretFile" = cfg.registrationSecretFile;
-
     users.users.matrix-synapse = {
       isSystemUser = true;
       createHome = true;
