@@ -9,24 +9,25 @@ Modelled on [notthebee/nix-config](https://git.notthebe.ee/notthebee/nix-config)
 
 ### Core components
 - **machines/** holds hosts and their layered config; **modules/** holds only service/software definitions.
-- **flake.nix**: inputs (`nixpkgs`, `flake-parts`, `treefmt-nix`) and the flake-parts entrypoint.
+- **flake.nix**: inputs (`nixpkgs`, `flake-parts`, `treefmt-nix`), the flake-parts entrypoint, and `perSystem.checks` (`service-wiring`, `secret-store-paths`, and `aarch64-linux`-only `miniflux-grafana-vm`).
 - **machines/nixos/default.nix**: auto-discovers each `<host>/configuration.nix`
   and produces `flake.nixosConfigurations.<host>`. No flake edit is needed to add a host.
-- **machines/nixos/_common/**: baseline shared by all hosts (users, SSH, nix settings).
-- **modules/homelab/**: the `homelab.*` option namespace and shared infrastructure.
-- **modules/homelab/services/**: one module per service, each under `homelab.services.<name>`.
+- **machines/nixos/_common/**: baseline shared by all Linux hosts (users, SSH, nix settings).
+- **machines/darwin/**: independent nix-darwin sub-flake (not part of root CI).
+- **modules/homelab/**: the `homelab.*` option namespace, shared infrastructure, `gpu/`, and `motd/`.
+- **modules/homelab/services/<service>/default.nix**: one module per service, each under `homelab.services.<service>`, imported from `modules/homelab/services/default.nix`.
 
 ### The homelab namespace
-- `homelab.enable`, `homelab.baseDomain`, `homelab.timeZone`, `homelab.user/group`, `homelab.mounts.*`
+- `homelab.enable`, `homelab.baseDomain`, `homelab.timeZone`, `homelab.user/group`, `homelab.mounts.*`, `homelab.gpu.enable`
 - `homelab.services.enable`: master switch that turns on Caddy + podman.
 - `homelab.services.profiles`: named service bundles (`core`, `ai`, `media`,
   `arr`, `downloads`, `productivity`, `git`, `comms`, `analytics`, `smarthome`,
   `net`). Extend or override the attrset to add your own.
 - `homelab.services.enabledProfiles`: profiles to enable on a host. Every service
   in those profiles turns on automatically (via `mkDefault`), so an explicit
-  `<name>.enable` still wins.
-- `homelab.services.<name>.enable`: per-service override.
-- `homelab.services.<name>.monitoredServices` (optional): the systemd units the
+  `<service>.enable` still wins.
+- `homelab.services.<service>.enable`: per-service override.
+- `homelab.services.<service>.monitoredServices` (optional): the systemd units the
   login banner checks, when the unit is not named after the service.
 - Module assertions fail evaluation if two enabled services share a URL or a
   local Caddy upstream, or the banner names a unit that is not defined.
@@ -35,61 +36,38 @@ Modelled on [notthebee/nix-config](https://git.notthebe.ee/notthebee/nix-config)
 - `homelab.mkCaddyTls`: read-only helper string that services inject into their
   Caddy `extraConfig` to apply the correct TLS directive.
 
-### Service module pattern
-```nix
-let service = "<name>"; cfg = config.homelab.services.${service}; homelab = config.homelab; in
-{
-  options.homelab.services.${service} = {
-    enable = lib.mkEnableOption "Enable ${service}";
-    url = lib.mkOption { type = lib.types.str; default = "<name>.${homelab.baseDomain}"; };
-    homepage.{name,description,icon,category} = ...;   # dashboard metadata
-  };
-  config = lib.mkIf cfg.enable {
-    services.<name>.enable = true;
-    services.caddy.virtualHosts."${cfg.url}".extraConfig = ''
-      ${homelab.mkCaddyTls}
-      reverse_proxy http://127.0.0.1:<port>
-    '';
-  };
-}
-```
-
 ## Development Commands
 
 ```bash
-nix develop            # dev shell (just, nixos-rebuild)
-just check             # nix flake check - evaluate all hosts + service-wiring + secret-store-paths
-just fmt               # treefmt: nixfmt + deadnix + shellcheck
-just build <host>      # build a host closure locally
-just dry-run <host>    # dry-activate on the target host
-just deploy <host>     # build on target + switch
+nix develop                  # dev shell (just, nixos-rebuild)
+just fmt                     # treefmt: nixfmt + deadnix + shellcheck
+nix flake check --no-build   # evaluate every Linux host + service-wiring + secret-store-paths
+scripts/ci-local.sh          # what CI runs: flake check --no-build + treefmt build
+just check                   # nix flake check
+just build <host>            # build a host closure locally
+just dry-run <host>          # dry-activate on the target host
+just deploy <host>           # build on target + switch
+just boot <host>             # apply on next boot
 ```
 
-## Adding things
+## Adding hosts and services
 
-### A new host
-1. Copy an existing dir under `machines/nixos/` (e.g. `alison`).
-2. Replace `hardware-configuration.nix` with `nixos-generate-config` output.
-3. Edit `<host>/homelab.nix` for `baseDomain` and enabled services.
-It is picked up automatically - no flake edit.
-
-### A new service
-1. Create `modules/homelab/services/<name>/default.nix` using the pattern above.
-2. Add it to the `imports` list in `modules/homelab/services/default.nix` and
-   to a profile in `homelab.services.profiles`.
-3. Enable that profile (or the service) from a host's `homelab.nix`.
+- **New host**: see [docs/nixos.md#add-another-box](docs/nixos.md#add-another-box) (auto-discovered under `machines/nixos/<host>/configuration.nix`; add non-`x86_64-linux` hosts to `systemArchMap` in `machines/nixos/default.nix`).
+- **New service**: see [docs/nixos.md#adding-a-service](docs/nixos.md#adding-a-service) for the module template, Caddy vhost, Homepage metadata, `monitoredServices`, and secret path conventions; register the module in `modules/homelab/services/default.nix`.
 
 ## Checks
 - Pull requests run `scripts/ci-local.sh`: `nix flake check --no-build`
-  (evaluates both hosts and the `service-wiring` and `secret-store-paths`
-  checks), then builds the treefmt check, which fails on any unformatted
-  file. Run `just fmt` first.
-- `miniflux-grafana-vm` (aarch64-linux only) is the VM restore test; build it by hand.
+  (evaluates every Linux host and the `service-wiring` and `secret-store-paths`
+  checks defined in `flake.nix`), then builds the `treefmt` check, which fails
+  on any unformatted file. Run `just fmt` first.
+- `miniflux-grafana-vm` (`aarch64-linux` only, defined in `flake.nix`) is the
+  manual VM backup/restore test:
+  `nix build .#checks.aarch64-linux.miniflux-grafana-vm --print-build-logs`
+  (see [docs/operability.md](docs/operability.md)).
 
 ## Notes
-- Prefer real upstream NixOS `services.*` modules; wrap them in the `homelab.services.<name>` namespace.
+- Prefer real upstream NixOS `services.*` modules; wrap them in the `homelab.services.<service>` namespace.
 - Container-based services use podman (`virtualisation.oci-containers.backend = "podman"`).
 - Secret settings are runtime file paths (defaults under `/run/secrets`), never
   values or Nix store files. Type them `lib.types.externalPath` so evaluation
-  rejects a store path. The file list lives in docs/nixos.md#secrets.
-```
+  rejects a store path. The file list lives in [docs/nixos.md#secrets](docs/nixos.md#secrets).
