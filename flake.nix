@@ -46,6 +46,14 @@
                 inherit pkgs;
                 inherit (inputs.nixpkgs.lib) nixosSystem;
               };
+              caddy-upstreams = import ./tests/caddy-upstreams.nix {
+                inherit pkgs;
+                inherit (inputs.nixpkgs.lib) nixosSystem;
+              };
+              profiles = import ./tests/profiles.nix {
+                inherit pkgs;
+                inherit (inputs.nixpkgs.lib) nixosSystem;
+              };
             }
             // lib.optionalAttrs (system == "aarch64-linux") {
               miniflux-grafana-vm = import ./tests/miniflux-grafana.nix {

@@ -9,7 +9,7 @@ Modelled on [notthebee/nix-config](https://git.notthebe.ee/notthebee/nix-config)
 
 ### Core components
 - **machines/** holds hosts and their layered config; **modules/** holds only service/software definitions.
-- **flake.nix**: inputs (`nixpkgs`, `flake-parts`, `treefmt-nix`), the flake-parts entrypoint, and `perSystem.checks` (`service-wiring`, `secret-store-paths`, and `aarch64-linux`-only `miniflux-grafana-vm`).
+- **flake.nix**: inputs (`nixpkgs`, `flake-parts`, `treefmt-nix`), the flake-parts entrypoint, and `perSystem.checks` (`service-wiring`, `secret-store-paths`, `caddy-upstreams`, `profiles`, and `aarch64-linux`-only `miniflux-grafana-vm`).
 - **machines/nixos/default.nix**: auto-discovers each `<host>/configuration.nix`
   and produces `flake.nixosConfigurations.<host>`. No flake edit is needed to add a host.
 - **machines/nixos/_common/**: baseline shared by all Linux hosts (users, SSH, nix settings).
@@ -41,7 +41,7 @@ Modelled on [notthebee/nix-config](https://git.notthebe.ee/notthebee/nix-config)
 ```bash
 nix develop                  # dev shell (just, nixos-rebuild)
 just fmt                     # treefmt: nixfmt + deadnix + shellcheck
-nix flake check --no-build   # evaluate every Linux host + service-wiring + secret-store-paths
+nix flake check --no-build   # evaluate every Linux host + eval checks
 scripts/ci-local.sh          # what CI runs: flake check --no-build + treefmt build
 just check                   # nix flake check
 just build <host>            # build a host closure locally
@@ -57,9 +57,9 @@ just boot <host>             # apply on next boot
 
 ## Checks
 - Pull requests run `scripts/ci-local.sh`: `nix flake check --no-build`
-  (evaluates every Linux host and the `service-wiring` and `secret-store-paths`
-  checks defined in `flake.nix`), then builds the `treefmt` check, which fails
-  on any unformatted file. Run `just fmt` first.
+  (evaluates every Linux host and the `service-wiring`, `secret-store-paths`,
+  `caddy-upstreams`, and `profiles` checks defined in `flake.nix`), then builds
+  the `treefmt` check, which fails on any unformatted file. Run `just fmt` first.
 - `miniflux-grafana-vm` (`aarch64-linux` only, defined in `flake.nix`) is the
   manual VM backup/restore test:
   `nix build .#checks.aarch64-linux.miniflux-grafana-vm --print-build-logs`
