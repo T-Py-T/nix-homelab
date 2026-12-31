@@ -6,7 +6,7 @@ front of mind.
 
 ## Project Structure & Module Organization
 - Top-level `machines/` holds the hosts (machines) and their layered config; `modules/` holds only service/software definitions. Never put host definitions under `modules/`.
-- `flake.nix` wires inputs, imports the flake-parts modules, and defines `perSystem.checks` (`service-wiring`, `secret-store-paths`, and `aarch64-linux`-only `miniflux-grafana-vm`).
+- `flake.nix` wires inputs, imports the flake-parts modules, and defines `perSystem.checks` (`service-wiring`, `secret-store-paths`, `caddy-upstreams`, `profiles`, and `aarch64-linux`-only `miniflux-grafana-vm`).
 - `machines/nixos/default.nix` auto-discovers every `<host>/configuration.nix`
   and exposes it as `flake.nixosConfigurations.<host>`. Adding a host needs no flake edit.
 - `machines/nixos/_common/` holds config shared by all Linux hosts (users, SSH, nix daemon).
@@ -25,8 +25,8 @@ front of mind.
 ## Build, Test, and Development Commands
 - `nix develop` (or direnv) enters the dev shell with `just` and `nixos-rebuild`.
 - `just fmt` / `nix fmt` runs treefmt (`nixfmt`, `deadnix`, `shellcheck`).
-- `nix flake check --no-build` evaluates every Linux host and the `service-wiring`
-  and `secret-store-paths` checks.
+- `nix flake check --no-build` evaluates every Linux host and the `service-wiring`,
+  `secret-store-paths`, `caddy-upstreams`, and `profiles` checks.
 - `just check` runs `nix flake check`.
 - `scripts/ci-local.sh` runs what CI runs: `nix flake check --no-build`, then
   builds the `treefmt` check.
